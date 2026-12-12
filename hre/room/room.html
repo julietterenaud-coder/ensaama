@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html>
+ <head>
+  <script src="https://aframe.io/releases/1.8.0/aframe.min.js"></script>
+  <script src="../stuff/debug.js"></script>
+  <script src="../stuff/effects-vertices.js"></script>
+  <script src="../stuff/effects-model.js"></script>
+  <script src="../stuff/scheduler.js"></script>
+
+  <script>
+  // patch gltf pour "vertices"
+  (function () {
+    var proto = AFRAME.components['vertices'].Component.prototype;
+    var originalShow = proto.showVertices;
+
+    function getGltfVertices(el) {
+      var mesh = el.getObject3D('mesh');
+      if (!mesh) return [];
+      var vertices = [];
+      el.object3D.updateMatrixWorld(true);
+      var inv = new THREE.Matrix4().copy(el.object3D.matrixWorld).invert();
+      var m = new THREE.Matrix4();
+      mesh.traverse(function (node) {
+        if (!node.isMesh || node.userData.effectVerticesSphere) return;
+        var pos = node.geometry.attributes.position;
+        m.multiplyMatrices(inv, node.matrixWorld);
+        for (var i = 0; i < pos.count; i++) {
+          vertices.push(new THREE.Vector3().fromBufferAttribute(pos, i).applyMatrix4(m));
+        }
+      });
+      return vertices;
+    }
+
+    proto.showVertices = function () {
+      if (!this.verticesCache && !this.getObjUrl()) {
+        var vs = getGltfVertices(this.el);
+        if (vs.length) {
+          this.verticesCache = vs;
+        } else {
+          console.warn("vertices : mesh gltf pas encore chargé");
+        }
+      }
+      return originalShow.call(this);
+    };
+  })();
+  </script>
+  </script>
+
+  <script>
+  // change l'image (src) d'un objet à chaque event "swap"
+  AFRAME.registerComponent('texture-swap', {
+    schema: {
+      images: { type: 'array' },
+      event:  { type: 'string', default: 'swap' }
+    },
+    init: function () {
+      var self = this;
+      this.index = 0;
+      this.el.addEventListener(this.data.event, function () {
+        self.index = (self.index + 1) % self.data.images.length;
+        self.el.setAttribute('material', 'src', self.data.images[self.index]);
+      });
+    }
+  });
+  </script>
+ </head>
+
+ <body>
+  <script type="application/json" id="scenario">
+  { 
+      "timeline": [
+          { "time": 0,     "target": ".gltf-all", "event": "transparent" },
+          { "time": 1000,  "target": ".gltf-all", "event": "transparent" },
+          { "time": 2000,  "target": ".gltf-all", "event": "transparent" },
+          { "time": 3000,  "target": ".gltf-all", "event": "transparent" },
+          { "time": 4000,  "target": ".gltf-all", "event": "desappear" },
+          { "time": 10000, "target": "#director-late", "event": "start" }
+      ]
+  }
+</script>
+
+  <script type="application/json" id="scenario-late">
+  {
+      "random": [
+          { "target": ".gltf-all", "events": ["desappear"], "interval": 30000, "jitter": 0.2 },
+         { "target": "#bed", "events": ["vertices-desappear"], "interval": 6000, "jitter": 0 }
+      ]
+  }
+</script>
+ </script>
+
+    <!-- scénario 2 : la sphère change d'image -->
+ <script type="application/json" id="scenario-sky">
+  {
+      "target": "#sphere",
+      "random": [
+          { "events": ["swap"], "interval": 10000, "jitter": 0 }
+      ]
+  }
+ </script>
+
+
+  <!-- <a-scene debug-keyboard="key: v,g; target: #fish,#fish; event: vertices,vertices-glitch"> -->
+
+    <!-- fichiers : load -->
+    <a-assets>
+
+      <a-asset-item id="tshirt-src" src="../3d/tshirt.gltf"></a-asset-item>
+      <a-asset-item id="tshirtboob-src" src="../3d/tshirboobt.gltf"></a-asset-item>
+      <a-asset-item id="toil-src" src="../3d/toiyl.gltf"></a-asset-item>
+
+
+      <a-asset-item id="pipouguy" src="../3d/pipouguy.gltf"></a-asset-item>
+
+
+      <a-asset-item id="allin" src="../3d/allin.gltf"></a-asset-item>
+
+      <a-asset-item id="bdy" src="../3d/bdy1.gltf"></a-asset-item>
+
+      <a-asset-item id="libro" src="../3d/libro3d.gltf"></a-asset-item>
+
+      <a-asset-item id="pipou" src="../3d/pipounim.gltf"></a-asset-item>
+
+
+      <a-asset-item id="can1" src="../3d/can1.gltf"></a-asset-item>
+
+
+      <a-asset-item id="bed" src="../3d/bed.gltf"></a-asset-item>
+      
+
+      <!-- <a-asset-item id="bububu" src="../3d/bububu.gltf"></a-asset-item> -->
+
+      <a-asset-item id="head-mtl" src="../3d/head/Untitled.mtl"></a-asset-item>
+
+       <!--images-->
+
+      <img id="etoile" src="../textures/sky.jpg">
+      <img id="etoile2" src="../textures/qwantani_night_puresky_2k.jpg">
+      <img id="nunages" src="../textures/citrus_orchard_road_puresky_2k.png">
+      <img id="contrastmax" src="../textures/industrial_sunset_02_puresky_2k.png">
+      <img id="mounnty1" src="../textures/table_mountain_2_2k.png">
+      <img id="mounnty2" src="../textures/lighttable_mountain_2_2k.jpg">
+      <img id="forest" src="../textures/shady_patch_2k.jpg">
+      <img id="out" src="../textures/bryanston_park_sunrise_2k.jpg">
+      <img id="moon" src="../textures/moon_lab_2k.jpg">
+      <img id="stream" src="../textures/stream_2k.jpg">
+      <img id="book" src="../textures/books.png">
+
+
+       <img id="txt" src="../textures/txt1.png">
+
+      <img id="booknn" src="../3d/libro3d/books.png">
+
+      <img id="sol2" src="../textures/sol2.jpg">
+      <img id="sol1" src="../textures/sol1.jpg">
+
+
+      <img id="room" src="../textures/bank2.jpg">
+
+    </a-assets>
+
+    <!-- chef d'orchestre --><!-- chef d'orchestre -->
+    <a-entity id="director"
+     scheduler="config: #scenario; duration: 60000; loop: false; autostart: true">
+    </a-entity>
+    <a-entity id="director-late"
+     scheduler="config: #scenario-late; duration: 50000; loop: false; autostart: false">
+    </a-entity>
+
+    <a-entity id="director-sky"
+     scheduler="config: #scenario-sky; duration: 60000; loop: true; autostart: true">
+    </a-entity>
+     
+
+    <!-- objets 3d -->
+
+    <a-entity geometry="" position="0 -0.091 0" scale="1.768 0.5 1.567" material="alphaTest: 0.05; src: #txt"></a-entity>
+
+
+    <a-entity id="bed" class="gltf-all" gltf-model="../3d/bed.gltf" position="1.115 0.1 0.171" rotation="0 90 0" 
+    model-transparent="step: 1; min: 0" model-desappear="opacity: 0; duration: 3000" scale="1 0.89 1"></a-entity>
+
+    <!-- <a-entity id="bubu" gltf-model="#bubu" scale="1 1 1" position="0 0 0" rotation="0 0 0"></a-entity> -->
+
+    <a-entity id="allin" class="gltf-all" gltf-model="#allin" scale="1 1 1" position="0.577 0 0.792" rotation="0 0 0"
+     model-transparent="step: 1; min: 0"
+  model-desappear="opacity: 0; duration: 3000"></a-entity>></a-entity>
+
+   
+    <!-- <a-entity id="bububu" gltf-model="#bububu" scale="1 1 1" position="-0.464 -0.394 0.257" rotation="0 280 0"></a-entity> -->
+
+    <!-- <a-entity id="head" obj-model="obj: #head-src" scale="1 1 1" position="0 0.4 -5.634" rotation="0 0 0"></a-entity> -->
+    <a-entity id="tshirt" class="gltf-all" gltf-model="#tshirt-src" scale="1 1 1" position="0 0.2 0.19" rotation="0 280 0"
+     model-transparent="step: 1; min: 0"
+  model-desappear="opacity: 0; duration: 3000"></a-entity>
+
+     <a-entity id="libro" class="gltf-all" gltf-model="#libro" scale="1 1 1" position="1.937 -0.195 0.325" rotation="0 8.88084582452776 0"
+      model-transparent="step: 1; min: 0"
+  model-desappear="opacity: 0; duration: 3000"></a-entity>></a-entity>
+qdd
+  model-desappear="opacity: 0; duration: 3000"></a-entity>></a-entity>
+
+       <a-entity id="pipouguy" gltf-model="#pipouguy" scale="1 1 1" position="0 0 0" rotation="0 0 0"
+      ></a-entity>></a-entity>
+
+
+
+
+    <a-entity id="toil" class="gltf-all" gltf-model="#toil-src" scale="0.3 0.3 0.3" position="0.535 0.442 2.177" rotation="0 280 0"
+     model-transparent="step: 1; min: 0"
+  model-desappear="opacity: 0; duration: 3000"></a-entity>></a-entity>
+    <!-- <a-entity id="all" gltf-model="#all-src" scale="1 1 1" position="1.5 0.2 -4" rotation="0 280 0"></a-entity> -->
+    <a-entity id="tshirtboob" class="gltf-all" gltf-model="#tshirtboob-src" scale="1 1 1" position="1.542 0.3 -0.922" rotation="0 280 0"
+     model-transparent="step: 1; min: 0"
+  model-desappear="opacity: 0; duration: 3000"></a-entity>></a-entity>
+
+    <a-entity id="fish" class="gltf-all" gltf-model="#fishter" scale="5 5 5" position="0 2 -4" rotation="0 280 0"
+      vertices="radius: 0.004; ratio: 0.5"
+      vertices-glitch="amplitude: 0.02; duration: 800; frequency: 60"></a-entity>
+
+    <a-entity id="pipou" class="gltf-all" gltf-model="#pipou" animation-mixer position="1.783 0.051 1.275" rotation="0 -122.89944705556158 0" scale="0.7 0.7 0.7"
+     model-transparent="step: 1; min: 0"
+  model-desappear="opacity: 0; duration: 3000"></a-entity>></a-entity>
+
+    <a-entity id="pipou" class="gltf-all" gltf-model="#pipou" animation-mixer position="1.783 0.051 1.275" rotation="0 -122.89944705556158 0" scale="0.7 0.7 0.7"
+     model-transparent="step: 1; min: 0"
+  model-desappear="opacity: 0; duration: 3000"></a-entity>></a-entity>
+
+    <a-entity id="can1" class="gltf-all" gltf-model="#can1" scale="0.3 0.3 0.3" position="-1.296 0.679 1.251" rotation="0 0 0"
+     model-transparent="step: 1; min: 0"
+  model-desappear="opacity: 0; duration: 3000"></a-entity>></a-entity>
+    <!-- pngs -->
+    <a-plane class="gltf-all" position="0.635 1.622 2.59" rotation="0 180 0" width="1" height="1"material="src: #booknn; alphaTest: 0.03"
+     model-transparent="step: 1; min: 0"
+  model-desappear="opacity: 0; duration: 3000"></a-entity>></a-plane>
+    
+
+    <!-- autres -->
+
+     <!-- la sphère : son image change dans le temps -->
+    <a-entity id="sphere" geometry="primitive: sphere" position="0 1.3 0" scale="3 3 3"
+      material="side: double; src: #stream; sphericalEnvMap: #nunages;"
+      texture-swap="images: #stream,#etoile,#forest,#moon,#room"></a-entity>
+
+    <a-plane src="" position="0 0 0" rotation="90 0 0"></a-plane>
+
+
+    <!-- <a-entity geometry="primitive: sphere" position="0 1.3 0" scale="3 3 3" 
+    material="side: double; src: #room; sphericalEnvMap: #nunages; "></a-entity> -->
+    
+    <!-- <a-plane position="0 0 0" rotation="-90 0 0" width="5" height="5" color="black" opacity="0.5"></a-plane> -->
+
+    <a-plane class="gltf-all" position="0 0 0" rotation="-90 0.01 0" width="5" height="5" src="#sol2"
+     model-transparent="step: 1; min: 0"
+  model-desappear="opacity: 0; duration: 3000"></a-plane>
+
+
+    <a-entity camera look-controls wasd-controls position="0 1.5 0"></a-entity>
+    <a-sky color="#ECECEC"></a-sky>
+    <a-entity light="angle: 50.64; color: #ff0000; decay: -1.03; intensity: 1.77; penumbra: 0.48; type: spot" position="0 2.448 -0.059" rotation="-75.63042895726866 27.043607930174854 -14.839606893888321" id="light"></a-entity>
+   <a-entity light="angle: 50.64; color: #fff8e5; intensity: 7.84; penumbra: 0.48; type: point" position="0 2.163 0.237" rotation="-18.105466326134014 81.18811957003766 -17.36062119246394" id="light-2"></a-entity>
+  </a-scene>
+
+ </body>
+</html>
